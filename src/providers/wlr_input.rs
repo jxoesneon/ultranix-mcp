@@ -299,10 +299,13 @@ fn char_keysym(c: char) -> Keysym {
     }
 }
 
+/// Compiled XKB keymap text plus precomputed keysym and modifier lookup tables.
+type CompiledKeymap = (String, HashMap<u32, KeyBinding>, HashMap<u32, u32>);
+
 /// Compile the session keymap (env defaults: `XKB_DEFAULT_RULES` etc.,
 /// else libxkbcommon defaults) and return its text form plus the
 /// keysym -> keybinding and modifier-keycode -> mask lookups.
-fn build_keymap() -> Option<(String, HashMap<u32, KeyBinding>, HashMap<u32, u32>)> {
+fn build_keymap() -> Option<CompiledKeymap> {
     build_keymap_rmlvo("", "", "", "")
 }
 
@@ -311,7 +314,7 @@ fn build_keymap_rmlvo(
     model: &str,
     layout: &str,
     variant: &str,
-) -> Option<(String, HashMap<u32, KeyBinding>, HashMap<u32, u32>)> {
+) -> Option<CompiledKeymap> {
     let ctx = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
     let keymap = xkb::Keymap::new_from_names(
         &ctx,
@@ -376,10 +379,7 @@ fn mod_name_for_keysym(raw: u32) -> Option<&'static str> {
 /// mask that keycode must report via `zwp_virtual_keyboard_v1.modifiers`
 /// while held. Modifier state is only carried through explicit `modifiers`
 /// requests - the compositor never infers it from key events.
-fn build_modifier_map(
-    keymap: &xkb::Keymap,
-    keys: &HashMap<u32, KeyBinding>,
-) -> HashMap<u32, u32> {
+fn build_modifier_map(keymap: &xkb::Keymap, keys: &HashMap<u32, KeyBinding>) -> HashMap<u32, u32> {
     let mut map = HashMap::new();
     for (sym_raw, binding) in keys {
         let Some(name) = mod_name_for_keysym(*sym_raw) else {
@@ -916,8 +916,8 @@ mod tests {
     #[test]
     fn keymap_builds_text_and_keycode_map() {
         // Pinned RMLVO so the assertion set is deterministic.
-        let (text, keys, _mods) =
-            build_keymap_rmlvo("evdev", "pc105", "us", "").expect("libxkbcommon must compile evdev/pc105/us");
+        let (text, keys, _mods) = build_keymap_rmlvo("evdev", "pc105", "us", "")
+            .expect("libxkbcommon must compile evdev/pc105/us");
         assert!(text.contains("xkb_keymap"));
 
         let a = keys.get(&xkb::keysyms::KEY_a).expect("us keymap has 'a'");
@@ -1086,11 +1086,11 @@ mod tests {
         // Plain keys never receive a mask entry...
         assert!(!mods.contains_key(&keys[&xkb::keysyms::KEY_a].evdev));
         // ...and the name translation only knows modifiers.
-        assert_eq!(mod_name_for_keysym(xkb::keysyms::KEY_Shift_L), Some("Shift"));
         assert_eq!(
-            mod_name_for_keysym(xkb::keysyms::KEY_Super_L),
-            Some("Mod4")
+            mod_name_for_keysym(xkb::keysyms::KEY_Shift_L),
+            Some("Shift")
         );
+        assert_eq!(mod_name_for_keysym(xkb::keysyms::KEY_Super_L), Some("Mod4"));
         assert_eq!(mod_name_for_keysym(xkb::keysyms::KEY_a), None);
     }
 

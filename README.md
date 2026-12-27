@@ -1,6 +1,6 @@
 # ultranix-mcp
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-1.4.1-blue.svg)](Cargo.toml)
 [![License: ISC](https://img.shields.io/badge/License-ISC-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%28Wayland%20%2B%20Hyprland%29-lightgrey.svg)](https://hyprland.org/)
 [![Rust](https://img.shields.io/badge/rust-2024-orange.svg)](https://www.rust-lang.org/)

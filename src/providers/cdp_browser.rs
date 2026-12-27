@@ -419,7 +419,7 @@ fn pick_page_target(list: &Value) -> Option<String> {
     };
     arr.iter()
         .find(|t| t.get("type").and_then(Value::as_str) == Some("page"))
-        .and_then(&ws_url)
+        .and_then(ws_url)
         .or_else(|| arr.iter().find_map(ws_url))
 }
 
